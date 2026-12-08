@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مملكة الشلالات — شاشة التلفاز</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09131b;color:#f5efd9;font-family:system-ui,Arial}#scene{position:fixed;inset:0}#ui{position:fixed;inset:12px 12px auto;display:grid;gap:8px;pointer-events:none}.bar{display:flex;justify-content:space-between;gap:8px}.pill,.panel{background:#07131ddd;border:1px solid #ffffff30;border-radius:13px;padding:9px 12px;backdrop-filter:blur(5px)}#panel{position:fixed;right:12px;bottom:12px;width:min(430px,calc(100vw - 24px));max-height:58vh;overflow:auto;background:#07131def;border:1px solid #ffffff35;border-radius:16px;padding:12px}button{border:0;border-radius:10px;padding:10px 13px;background:#d8b86e;color:#211b10;font-weight:700}textarea{width:100%;min-height:90px;background:#101f29;color:#eaf2e9;border:1px solid #ffffff35;border-radius:9px;padding:8px;direction:ltr;font-size:11px}small{color:#c9d6d1;line-height:1.6}h3{margin:4px 0 8px}.row{display:flex;gap:7px;flex-wrap:wrap}.hide{display:none}
+</style></head><body>
+<div id="scene"></div>
+<div id="ui"><div class="bar"><div class="pill">⚔️ مملكة الشلالات</div><div class="pill" id="conn">بانتظار الهاتف</div></div></div>
+<div id="panel">
+<h3>ربط هاتف التحكم</h3>
+<small>افتح صفحة controller.html على الهاتف. أنشئ رمز الربط من هنا، ثم انسخه إلى الهاتف. بعد إنشاء الرد على الهاتف، انسخه والصقه هنا.</small>
+<div class="row"><button id="offerBtn">1 · إنشاء رمز التلفاز</button><button id="answerBtn">3 · إكمال الربط</button><button id="hideBtn">إخفاء اللوحة</button></div>
+<textarea id="offer" placeholder="رمز التلفاز يظهر هنا — انسخه إلى الهاتف"></textarea>
+<textarea id="answer" placeholder="الصق هنا رد الهاتف"></textarea>
+<div id="msg"><small>ملاحظة: يجب فتح الصفحتين عبر HTTPS، مع اتصال إنترنت أثناء التحميل الأول.</small></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#scene'),conn=document.querySelector('#conn'),msg=document.querySelector('#msg');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc7cb);scene.fog=new THREE.Fog(0x9cc7cb,35,115);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,200);camera.position.set(0,6,14);camera.lookAt(0,1,0);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f4ff,0x536b40,2));
+const sun=new THREE.DirectionalLight(0xffe4b2,2.2);sun.position.set(-8,16,8);scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x52784b),path=mat(0xb8a27c),stone=mat(0xaaa995),roof=mat(0x65594c),water= new THREE.MeshStandardMaterial({color:0x61c8d4,roughness:.22,metalness:.15}),wood=mat(0x755238),steel=mat(0x9da9ad,.45),red=mat(0x792e35);
+function box(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);scene.add(o);return o}
+function tree(x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.25*s,2*s,6),wood);trunk.position.set(x,s,z);scene.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((1.05-i*.12)*s,1),mat(i===1?0x315d3d:0x3f7147));crown.position.set(x,(2.1+i*.42)*s,z);scene.add(crown)}}
+box(0,-.35,0,100,.6,100,grass);
+const pathMesh=new THREE.Mesh(new THREE.PlaneGeometry(8,65),path);pathMesh.rotation.x=-Math.PI/2;pathMesh.position.set(0,-.02,-8);scene.add(pathMesh);
+for(let i=0;i<24;i++){let side=i%2?1:-1,z=-28+Math.floor(i/2)*5;tree(side*(8+(i%3)*2),z,.8+(i%4)*.12)}
+// river and waterfall
+const river=new THREE.Mesh(new THREE.PlaneGeometry(9,55),water);river.rotation.x=-Math.PI/2;river.position.set(-14,.02,-9);scene.add(river);
+box(-14,3,-27,7,7,1,stone);const fall=new THREE.Mesh(new THREE.PlaneGeometry(6,7),water);fall.position.set(-14,3.5,-26.35);scene.add(fall);
+for(let i=0;i<5;i++){const b=box(-14+i*1.1,6,-28,1.2,1,1.2,stone);b.position.y=6}
+function tower(x,z,h=7){box(x,h/2,z,3,h,3,stone);const r=new THREE.Mesh(new THREE.ConeGeometry(2.3,3,4),roof);r.position.set(x,h+1.5,z);r.rotation.y=Math.PI/4;scene.add(r)}
+// castle
+box(13,3,-23,18,6,10,stone);for(let x of [5,21])for(let z of [-28,-18])tower(x,z,8);
+for(let i=0;i<6;i++){box(9+i*1.5,1.3,-17.8,1.1,2.6,1,roof)}
+// houses
+for(let i=0;i<7;i++){let x=-5+(i%3)*4,z=-12-Math.floor(i/3)*6;box(x,1.2,z,3.5,2.4,3,stone);const r=new THREE.Mesh(new THREE.ConeGeometry(2.8,2,4),roof);r.position.set(x,3.3,z);r.rotation.y=Math.PI/4;scene.add(r)}
+// training yard + dummy
+const yard=box(4,.03,4,12,.08,10,path);
+const dummy=new THREE.Group();const post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,2.6,7),wood);post.position.y=1.3;dummy.add(post);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.9,1.05,.45),wood);torso.position.y=2.15;dummy.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.36,8,6),mat(0xc39a6c));head.position.y=2.95;dummy.add(head);
+const arms=new THREE.Mesh(new THREE.BoxGeometry(2,.2,.25),wood);arms.position.y=2.35;dummy.add(arms);dummy.position.set(4,0,2);scene.add(dummy);
+const knight=new THREE.Group();scene.add(knight);
+function part(g,m,x,y,z){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);knight.add(o);return o}
+part(new THREE.CylinderGeometry(.38,.48,1.2,7),steel,0,1.55,0);
+part(new THREE.SphereGeometry(.42,8,7),red,0,1.35,.12);
+part(new THREE.SphereGeometry(.34,8,7),steel,0,2.35,0);
+part(new THREE.BoxGeometry(.48,.12,.18),mat(0x293c43),0,2.36,.3);
+const arm=part(new THREE.BoxGeometry(.22,.95,.24),steel,.52,1.65,0);arm.rotation.z=-.35;
+const blade=part(new THREE.BoxGeometry(.12,1.45,.12),mat(0xe0e7e3,.3),.75,1.05,.05);blade.rotation.z=-.28;
+part(new THREE.BoxGeometry(.16,.42,.16),wood,.75,.2,.05);
+part(new THREE.BoxGeometry(.32,.8,.35),steel,-.23,.45,0).position.x=-.23;
+knight.position.set(0,0,6);
+let xTarget=0,attack=0,down=false,channel=null;
+function swing(){if(attack>0)return;attack=1;if(!down){down=true;dummy.rotation.z=-1.35;dummy.position.y=.2;}}
+function animate(){requestAnimationFrame(animate);knight.position.x+=(xTarget-knight.position.x)*.08;if(attack>0){arm.rotation.z=-.35-attack*1.2;blade.rotation.z=-.28-attack*1.2;attack-=.075}else{arm.rotation.z=-.35;blade.rotation.z=-.28}renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+pc.ondatachannel=e=>{channel=e.channel;channel.onopen=()=>{conn.textContent='الهاتف متصل';msg.textContent='تم الاتصال! حرّك جسمك أمام كاميرا الهاتف.'};channel.onmessage=e=>{try{let d=JSON.parse(e.data);if(typeof d.x==='number')xTarget=Math.max(-5,Math.min(5,d.x*5));if(d.hit)swing();if(d.reset){down=false;dummy.rotation.z=0;dummy.position.y=0}}catch{}}};
+async function waitIce(){if(pc.iceGatheringState==='complete')return;await new Promise(resolve=>{let t=setTimeout(resolve,9000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);resolve()}},{once:false})})}
+document.querySelector('#offerBtn').onclick=async()=>{try{pc.createDataChannel('motion');let o=await pc.createOffer();await pc.setLocalDescription(o);await waitIce();document.querySelector('#offer').value=JSON.stringify(pc.localDescription);msg.textContent='انسخ رمز التلفاز إلى صفحة الهاتف.'}catch(e){msg.textContent='تعذر إنشاء الرمز: '+e.message}};
+document.querySelector('#answerBtn').onclick=async()=>{try{let a=JSON.parse(document.querySelector('#answer').value);await pc.setRemoteDescription(a);msg.textContent='جاري إكمال الاتصال...'}catch(e){msg.textContent='تأكد من لصق رد الهاتف كاملاً.'}};
+document.querySelector('#hideBtn').onclick=()=>document.querySelector('#panel').classList.toggle('hide');
+</script></body></html>

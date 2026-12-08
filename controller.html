@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحكم الهاتف — مملكة الشلالات</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1720;color:#f4efdf;font-family:system-ui,Arial;padding:14px}.card{max-width:620px;margin:auto;background:#13232d;border:1px solid #ffffff30;border-radius:17px;padding:15px;display:grid;gap:11px}h2{margin:0}p,small{color:#cfdbd7;line-height:1.6}button{border:0;border-radius:11px;padding:12px;background:#d8b86e;color:#211b10;font-weight:700}textarea{width:100%;min-height:105px;background:#08131b;color:#eaf2e9;border:1px solid #ffffff35;border-radius:9px;padding:8px;direction:ltr;font-size:11px}video{width:100%;max-height:34vh;background:#000;border-radius:12px;transform:scaleX(-1)}.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}#status{font-size:13px;color:#e4d7a8}
+</style></head><body><div class="card">
+<h2>📱 وحدة تحكم الفارس</h2><p>افتح هذه الصفحة على الهاتف. الصق رمز التلفاز، ثم أنشئ الرد وأرسله إلى التلفاز.</p>
+<label>1 · رمز التلفاز</label><textarea id="offer" placeholder="الصق رمز التلفاز هنا"></textarea>
+<div class="row"><button id="connect">2 · إنشاء رد الهاتف</button><button id="camera">تشغيل الكاميرا</button></div>
+<label>3 · رد الهاتف — انسخه إلى التلفاز</label><textarea id="answer" placeholder="سيظهر رد الهاتف هنا"></textarea>
+<video id="video" autoplay muted playsinline></video>
+<div class="row"><button id="hit">ضربة سيف تجريبية</button><button id="reset">إعادة الدمية</button></div>
+<div id="status">بانتظار الاتصال. اسمح للمتصفح باستخدام الكاميرا.</div>
+<small>ضع الهاتف ثابتاً وصوّب الكاميرا نحو جسمك. هذا الإصدار يستعمل فرق الحركة في الصورة كتجربة أولية؛ لا يتعرف بعد على مفاصل الجسم بدقة، وقد تتأثر النتيجة بالإضاءة والخلفية.</small>
+</div>
+<script>
+const $=id=>document.getElementById(id),video=$('video'),status=$('status');let pc,dc,stream=null,prev=null,sendTimer=null,hitCooldown=0,center=0;
+async function camera(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:12,max:15}},audio:false});video.srcObject=stream;status.textContent='الكاميرا تعمل. قف كاملاً أمامها وتحرك ببطء يميناً ويساراً.';track()}catch(e){status.textContent='تعذر تشغيل الكاميرا. افتح الصفحة عبر HTTPS واسمح بإذن الكاميرا.'}}
+$('camera').onclick=camera;
+$('connect').onclick=async()=>{try{pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});dc=pc.createDataChannel('motion');dc.onopen=()=>status.textContent='متصل بالتلفاز! شغّل الكاميرا وابدأ الحركة.';let offer=JSON.parse($('offer').value);await pc.setRemoteDescription(offer);let ans=await pc.createAnswer();await pc.setLocalDescription(ans);await waitIce();$('answer').value=JSON.stringify(pc.localDescription);status.textContent='انسخ رد الهاتف والصقه في شاشة التلفاز.'}catch(e){status.textContent='تعذر الربط. تأكد من رمز التلفاز.'}};
+function waitIce(){if(pc.iceGatheringState==='complete')return Promise.resolve();return new Promise(resolve=>{let t=setTimeout(resolve,9000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);resolve()}},{once:false})})}
+function send(d){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(d))}
+$('hit').onclick=()=>send({hit:true});$('reset').onclick=()=>send({reset:true});
+function track(){const c=document.createElement('canvas');c.width=40;c.height=30;const g=c.getContext('2d',{willReadFrequently:true});let last=0;
+function loop(){if(!stream)return;if(video.readyState>=2){g.drawImage(video,0,0,40,30);let a=g.getImageData(0,0,40,30).data;if(prev){let sx=0,sy=0,n=0,total=0;for(let y=2;y<28;y++)for(let x=2;x<38;x++){let i=(y*40+x)*4,d=Math.abs(a[i]-prev[i])+Math.abs(a[i+1]-prev[i+1])+Math.abs(a[i+2]-prev[i+2]);if(d>90){sx+=x;sy+=y;n++;total+=d}}if(n>8){let mx=sx/n;center+=(mx/40-.5-center)*.12;send({x:Math.max(-1,Math.min(1,center*3))});if(total>25000&&Date.now()-last>1300){last=Date.now();send({hit:true})}}}prev=new Uint8ClampedArray(a)}setTimeout(loop,150)}loop()}
+</script></body></html>
